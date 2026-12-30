@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JK Stars</title>
+<meta name="claude:search" content="JK Stars is a spinning wheel of six real stars. Spin it to land on one and read its facts, such as age, distance, colour, size and temperature. The six stars change every 12 hours. It opens on a large JKK cover with a night-sky look.">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;900&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--sky:#e8eeff;--ink:#16204a;--card:#fff;--gold:#ffc53d;--a:#2b3a8f;--b:#4b5fc4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--sky:#0d1336;--ink:#eef1ff;--card:#1a2255}}
+:root[data-theme=dark]{color-scheme:dark;--sky:#0d1336;--ink:#eef1ff;--card:#1a2255}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--sky);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;text-align:center}
+main{max-width:420px;margin:auto;padding:20px}
+h1,h2,.big{font-family:Unbounded,system-ui,sans-serif;margin:0}
+button{font:600 18px Figtree,system-ui,sans-serif;background:var(--gold);color:#16204a;border:0;border-radius:99px;padding:14px 38px;cursor:pointer}
+button:disabled{opacity:.5}
+#cover{min-height:85vh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px}
+.big{font-size:clamp(84px,30vw,140px);font-weight:900;letter-spacing:-.06em;line-height:1}
+[hidden]{display:none!important}
+.wrap{position:relative;width:min(100%,340px);margin:18px auto}
+.wrap::before{content:"";position:absolute;top:-6px;left:50%;margin-left:-13px;border:13px solid transparent;border-top:24px solid var(--gold);z-index:1}
+#wheel{width:100%;display:block;transition:transform 4s cubic-bezier(.15,.8,.15,1)}
+@media(prefers-reduced-motion:reduce){#wheel{transition:none}}
+#info{background:var(--card);border-radius:20px;padding:20px;margin-top:20px;text-align:left}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:12px 0}
+dt{font-weight:600}dd{margin:0}
+</style>
+</head>
+<body>
+<main>
+<section id="cover">
+  <div class="big">JKK</div>
+  <h1>JK Stars</h1>
+  <button id="go">Open the wheel</button>
+</section>
+<section id="app" hidden>
+  <h1>JK Stars</h1>
+  <p>New stars in <strong id="clock"></strong></p>
+  <div class="wrap"><svg id="wheel" viewBox="-100 -100 200 200" role="img" aria-label="Star wheel"></svg></div>
+  <button id="spin">Spin</button>
+  <div id="info" aria-live="polite" hidden></div>
+</section>
+</main>
+<script>
+// name | age | distance (light years) | type | colour | temperature | size vs Sun | fact
+const STARS = `Sirius|About 240 million years|8.6|Main-sequence star with a white dwarf companion|Blue-white|9,900 K|About 1.7× wider|The brightest star in the night sky.
+Canopus|About 25 million years|310|Bright giant|Yellow-white|7,400 K|About 70× wider|The second brightest night star, used to steer spacecraft.
+Arcturus|About 7 billion years|37|Red giant|Orange|4,300 K|About 25× wider|Its light was used to open the 1933 Chicago World’s Fair.
+Vega|About 450 million years|25|Main-sequence star|Blue-white|9,600 K|About 2.5× wider|It spins so fast that it bulges at its middle.
+Capella|About 600 million years|43|System of four stars|Yellow|About 5,000 K (brightest pair)|Main giants about 9–12× wider|It looks like one star but is really two pairs.
+Rigel|About 8 million years|About 860|Blue supergiant|Blue-white|12,000 K|About 75× wider|It marks one of Orion’s feet.
+Procyon|About 2 billion years|11.5|Star with a white dwarf companion|Yellow-white|6,500 K|About 2× wider|Its name means “before the dog” in Greek.
+Betelgeuse|About 10 million years|About 550|Red supergiant|Orange-red|3,600 K|Roughly 700× wider|It will one day explode as a supernova.
+Altair|About 100 million years|17|Main-sequence star|White|7,600 K|About 1.8× wider|It spins once in roughly 9 hours.
+Aldebaran|About 6 billion years|65|Red giant|Orange|3,900 K|About 45× wider|It is the eye of the bull.
+Antares|About 15 million years|About 550|Red supergiant|Red|3,600 K|Roughly 700× wider|Its name means “rival of Mars”.
+Spica|About 13 million years|About 250|Close pair of hot stars|Blue|About 25,000 K|Larger star about 7× wider|Its two stars circle each other every 4 days.
+Pollux|About 1 billion years|34|Orange giant|Orange|4,800 K|About 9× wider|It has a known giant planet.
+Fomalhaut|About 440 million years|25|Main-sequence star|White|8,600 K|About 1.8× wider|It is surrounded by rings of dusty debris.
+Deneb|About 10 million years|Over 1,400 (uncertain)|Blue-white supergiant|Blue-white|8,500 K|About 200× wider|One of the most distant bright stars you can see.
+Regulus|About 1 billion years|79|System of four stars|Blue-white|About 12,000 K|Main star about 4× wider|It marks the heart of the lion.
+Polaris|About 50 million years|About 430|Yellow supergiant|Yellow-white|6,000 K|About 45× wider|The North Star sits almost above Earth’s North Pole.
+Proxima Centauri|About 4.85 billion years|4.2|Red dwarf|Red|3,000 K|About 0.15× as wide|The closest star to the Sun, too faint to see by eye.`.split('\n').map(l=>l.split('|'));
+const HALF = 43200000, $ = id => document.getElementById(id);
+let slot, six, turn = 0, busy = false, timer;
+
+// 12-hour blocks begin at local midnight and noon
+const localNow = () => Date.now() - new Date().getTimezoneOffset()*60000;
+function starsFor(s){
+  let seed = Math.floor(s/3)*9301 + 49297;
+  const list = STARS.slice();
+  for(let i=list.length-1;i>0;i--){
+    seed = (seed*9301+49297)%233280;
+    const j = Math.floor(seed/233280*(i+1));
+    [list[i],list[j]] = [list[j],list[i]];
+  }
+  return list.slice(s%3*6, s%3*6+6);
+}
+function draw(){
+  const pt = (a,r) => [r*Math.sin(a*Math.PI/180), -r*Math.cos(a*Math.PI/180)].join(' ');
+  $('wheel').innerHTML = six.map((s,i)=>
+    `<path d="M0 0L${pt(i*60,98)}A98 98 0 0 1 ${pt(i*60+60,98)}Z" fill="var(${i%2?'--b':'--a'})"/>
+    <g transform="rotate(${i*60+30})"><text transform="translate(0 -56) rotate(-90)" text-anchor="middle" dominant-baseline="middle" fill="#fff" font-size="${s[0].length>11?7.5:10}" font-weight="600">${s[0]}</text></g>`
+  ).join('') + '<circle r="14" fill="var(--gold)"/>';
+}
+function tick(){
+  const now = localNow(), s = Math.floor(now/HALF);
+  if(s!==slot && !busy){ slot = s; six = starsFor(s); draw(); $('info').hidden = true; }
+  const left = Math.floor((HALF - now%HALF)/1000);
+  $('clock').textContent = `${Math.floor(left/3600)}h ${Math.floor(left/60)%60}m ${left%60}s`;
+}
+$('go').onclick = () => { $('cover').hidden = true; $('app').hidden = false; };
+$('spin').onclick = () => {
+  busy = true; $('spin').disabled = true; $('info').hidden = true;
+  const i = Math.floor(Math.random()*6);
+  turn += 1800 + ((360 - (i*60+30) - turn%360) + 360)%360;
+  $('wheel').style.transform = `rotate(${turn}deg)`;
+  const s = six[i];
+  setTimeout(()=>{
+    const labels = ['Age','Distance','Type','Colour','Temperature','Size'];
+    const vals = [s[1], s[2]+' light years', s[3], s[4], s[5].replace(/([\d,]+) K/, (m,n) => (Math.round((Number(n.replace(',',''))-273.15)/100)*100).toLocaleString('en-US')+' °C'), s[6]+(s[6].includes('wide')?' than the Sun':'')];
+    if(s[0]==='Proxima Centauri') vals[5] = 'About 0.15× the Sun’s width';
+    $('info').innerHTML = `<h2>${s[0]}</h2><dl>${labels.map((l,k)=>`<dt>${l}</dt><dd>${vals[k]}</dd>`).join('')}</dl><p>${s[7]}</p>`;
+    $('info').hidden = false; $('spin').disabled = false; busy = false;
+  }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 100 : 4100);
+};
+tick(); setInterval(tick,1000);
+</script>
+</body>
+</html>
